@@ -11,13 +11,22 @@ jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
-          python-version: '3.11'
-      - run: pip install requests beautifulsoup4 icalendar
+          python-version: '3.12'
+      - run: |
+          pip install requests beautifulsoup4 icalendar playwright
+          playwright install chromium
       - run: python sync.py
-      - uses: peaceiris/actions-gh-pages@v4
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./public
+      - name: Publish to gh-pages
+        run: |
+          cp public/sfu-events.ics /tmp/sfu-events.ics
+          git config user.name "github-actions"
+          git config user.email "bot@example.com"
+          git checkout --orphan gh-pages
+          git rm -rf . || true
+          cp /tmp/sfu-events.ics sfu-events.ics
+          git add sfu-events.ics
+          git commit -m "Update SFU Eventbrite calendar"
+          git push -f origin gh-pages
