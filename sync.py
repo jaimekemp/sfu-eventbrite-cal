@@ -6,7 +6,9 @@ from datetime import datetime, timedelta
 from icalendar import Calendar, Event
 from playwright.sync_api import sync_playwright
 
-ORGANIZER_URL = "https://eventbrite.ca"
+# PASTE YOUR FULL ORGANIZER URL HERE:
+ORGANIZER_URL = "https://www.eventbrite.ca/o/sfu-continuing-studies-114281492581"
+
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     "Accept-Language": "en-CA,en;q=0.9",
@@ -17,17 +19,8 @@ event_urls = set()
 with sync_playwright() as p:
     browser = p.chromium.launch(headless=True)
     page = browser.new_page(user_agent=HEADERS["User-Agent"])
-    page.goto(ORGANIZER_URL, wait_until="networkidle", timeout=30000)
-    page.wait_for_timeout(3000)
-
-    # Click "See more" if present so all upcoming events load
-    while True:
-        see_more = page.locator("button:has-text('See more'), a:has-text('See more')").first
-        if see_more.is_visible():
-            see_more.click()
-            page.wait_for_timeout(2000)
-        else:
-            break
+    page.goto(ORGANIZER_URL, wait_until="domcontentloaded", timeout=30000)
+    page.wait_for_timeout(4000)
 
     for href in page.eval_on_selector_all("a[href*='/e/']", "els => els.map(e => e.href)"):
         clean_url = href.split("?")[0]
