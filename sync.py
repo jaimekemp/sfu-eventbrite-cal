@@ -93,4 +93,4 @@ os.makedirs("public", exist_ok=True)
 with open("public/sfu-events.ics", "wb") as f:
     f.write(cal.to_ical())
 
-print(f"Exported {len(cal.subcomponents)} events to public/sfu-events.ics"
+print(f"Exported {len(cal.subcomponents)} events to public/sfu-events.ics")
