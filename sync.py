@@ -47,7 +47,7 @@ with sync_playwright() as p:
 
             items = data if isinstance(data, list) else [data]
             for item in items:
-                if item.get("@type") != "Event":
+                if not isinstance(item, dict) or not item.get("startDate") or not item.get("name"):
                     continue
 
                 event = Event()
@@ -59,14 +59,13 @@ with sync_playwright() as p:
                 event.add("description", f"{description}\n\nRegister on Eventbrite: {event_url}")
                 event.add("url", event_url)
 
-                if item.get("startDate"):
-                    start_dt = datetime.fromisoformat(item["startDate"]).astimezone(timezone.utc)
-                    event.add("dtstart", start_dt)
-                    if item.get("endDate"):
-                        end_dt = datetime.fromisoformat(item["endDate"]).astimezone(timezone.utc)
-                        event.add("dtend", end_dt)
-                    else:
-                        event.add("dtend", start_dt + timedelta(hours=1))
+                start_dt = datetime.fromisoformat(item["startDate"]).astimezone(timezone.utc)
+                event.add("dtstart", start_dt)
+                if item.get("endDate"):
+                    end_dt = datetime.fromisoformat(item["endDate"]).astimezone(timezone.utc)
+                    event.add("dtend", end_dt)
+                else:
+                    event.add("dtend", start_dt + timedelta(hours=1))
 
                 location = item.get("location", {})
                 if isinstance(location, dict):
