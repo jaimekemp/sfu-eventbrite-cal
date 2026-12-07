@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 from icalendar import Calendar, Event
 from playwright.sync_api import sync_playwright
 
-ORGANIZER_URL = "https://eventbrite.ca"
+ORGANIZER_URL = "https://www.eventbrite.ca/o/sfu-continuing-studies-114281492581"
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
     "Accept-Language": "en-CA,en;q=0.9",
