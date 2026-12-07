@@ -1,10 +1,10 @@
 import os
-import re
 import json
 import requests
 from bs4 import BeautifulSoup
 from datetime import datetime, timedelta
 from icalendar import Calendar, Event
+from playwright.sync_api import sync_playwright
 
 ORGANIZER_URL = "https://eventbrite.ca"
 HEADERS = {
@@ -12,10 +12,30 @@ HEADERS = {
     "Accept-Language": "en-CA,en;q=0.9",
 }
 
-response = requests.get(ORGANIZER_URL, headers=HEADERS, timeout=20)
-response.raise_for_status()
-html = response.text
-soup = BeautifulSoup(html, "html.parser")
+event_urls = set()
+
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+    page = browser.new_page(user_agent=HEADERS["User-Agent"])
+    page.goto(ORGANIZER_URL, wait_until="networkidle", timeout=30000)
+    page.wait_for_timeout(3000)
+
+    # Click "See more" if present so all upcoming events load
+    while True:
+        see_more = page.locator("button:has-text('See more'), a:has-text('See more')").first
+        if see_more.is_visible():
+            see_more.click()
+            page.wait_for_timeout(2000)
+        else:
+            break
+
+    for href in page.eval_on_selector_all("a[href*='/e/']", "els => els.map(e => e.href)"):
+        clean_url = href.split("?")[0]
+        event_urls.add(clean_url)
+
+    browser.close()
+
+print(f"Found {len(event_urls)} event URLs on SFU organizer page.")
 
 cal = Calendar()
 cal.add("prodid", "-//SFU Continuing Studies//Eventbrite Sync//EN")
@@ -23,19 +43,6 @@ cal.add("version", "2.0")
 cal.add("x-wr-calname", "SFU Continuing Studies Events")
 cal.add("x-wr-timezone", "America/Vancouver")
 
-event_urls = set()
-
-# 1. Grab every unique event link on the organizer page
-for a in soup.find_all("a", href=True):
-    href = a["href"].split("?")[0]
-    if "/e/" in href:
-        if href.startswith("/"):
-            href = "https://eventbrite.ca" + href
-        event_urls.add(href)
-
-print(f"Found {len(event_urls)} event links on organizer page.")
-
-# 2. Visit each event page to pull exact JSON-LD details (title, start/end, location, description)
 for event_url in sorted(event_urls):
     try:
         ev_resp = requests.get(event_url, headers=HEADERS, timeout=15)
@@ -93,4 +100,4 @@ os.makedirs("public", exist_ok=True)
 with open("public/sfu-events.ics", "wb") as f:
     f.write(cal.to_ical())
 
-print("Finished generating public/sfu-events.ics")
+print(f"Exported {len(cal.subcomponents)} events to public/sfu-events.ics"
